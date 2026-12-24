@@ -55,6 +55,15 @@ pub struct DedicatedServerOptions {
     pub convert_world: Option<String>,
     #[arg(long = "init-settings", alias = "initSettings")]
     pub init_settings: bool,
+    /// Generates new chunks without trees, grass, flowers and other plants.
+    #[arg(long = "no-foliage")]
+    pub no_foliage: bool,
+    /// Generates every chunk within this many blocks of 0,0 (a square), saves and stops.
+    #[arg(long = "pregenerate", value_name = "RADIUS", value_parser = clap::value_parser!(u32).range(1..=100_000))]
+    pub pregenerate: Option<u32>,
+    /// Makes `--pregenerate` cover the nether and the end too, not only the overworld.
+    #[arg(long = "all-dimensions")]
+    pub all_dimensions: bool,
 }
 
 fn parse_dedicated_args(
@@ -68,13 +77,15 @@ fn parse_dedicated_args(
             .split_once('=')
             .map_or((arg.as_str(), false), |(flag, _)| (flag, true));
         match flag {
-            "--convert-world" => {
+            "--convert-world" | "--pregenerate" => {
                 known.push(arg);
                 if !inline_value {
                     known.extend(args.next_if(|value| !value.starts_with('-')));
                 }
             }
-            "--init-settings" | "--initSettings" => known.push(arg),
+            "--init-settings" | "--initSettings" | "--no-foliage" | "--all-dimensions" => {
+                known.push(arg);
+            }
             _ => warn_unknown(&arg),
         }
     }

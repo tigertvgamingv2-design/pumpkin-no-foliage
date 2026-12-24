@@ -1,129 +1,139 @@
-<div align="center">
+# Pumpkin without foliage
 
-# Pumpkin
+A modified build of the [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) Minecraft server for
+**Minecraft 26.4** that can:
 
-[![CI](https://github.com/Pumpkin-MC/Pumpkin/actions/workflows/rust.yml/badge.svg)](https://github.com/Pumpkin-MC/Pumpkin/actions/workflows/rust.yml)
-[![Matrix](https://img.shields.io/matrix/pumpkin:pumpkinmc.org?server_fqdn=matrix.pumpkinmc.org&fetchMode=summary&label=Matrix&logo=matrix&logoColor=ffffff&color=0DBD8B)](https://matrix.to/#/#pumpkin:pumpkinmc.org)
-[![Discord](https://img.shields.io/discord/1268592337445978193.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/wT8XjrjKkf)
-[![License: GPL](https://img.shields.io/badge/License-GPLv3-yellow.svg)](https://opensource.org/licenses/gpl-3-0)
+- **generate worlds without foliage**: no trees, grass, flowers, vines, kelp or mushrooms
+- **pregenerate a world**, so chunks are ready before players join
 
-[Website](https://pumpkinmc.org/) • [Download](https://pumpkinmc.org/download/) • [Docs](https://docs.pumpkinmc.org/) • [Matrix](https://matrix.to/#/#pumpkin:pumpkinmc.org) • [Discord](https://discord.gg/wT8XjrjKkf)
+Use it to make a world and copy that world to your normal Pumpkin server, or run it as your server.
 
-</div>
+This is an unofficial build. Please don't report problems with it to the Pumpkin team.
 
-[Pumpkin](https://pumpkinmc.org/) is a Minecraft server built entirely in Rust, offering a fast, efficient,
-and customizable experience. It prioritizes performance and player enjoyment while adhering to the core mechanics of the game.
-<div align="center">
+## Make a world
 
-![Pumpkin Chunk Loading](./assets/pumpkin-chunk-loading.webp)
+1. Download `pumpkin-no-foliage.exe` (Windows, 64-bit) from the
+   [latest release](../../releases/latest) and put it in a new, empty folder.
+2. Open PowerShell in that folder and create the config file:
 
-</div>
+   ```powershell
+   .\pumpkin-no-foliage.exe --init-settings
+   ```
 
-> [!IMPORTANT]
-> Pumpkin is currently under heavy development.
->
-> [See what needs to be done before the 1.0.0 Release](https://github.com/Pumpkin-MC/Pumpkin/issues/449)
+3. If you want a certain seed, change `seed` at the top of `pumpkin.toml`. Otherwise you get a random one.
+4. Generate the world:
 
-## Quick Start
+   ```powershell
+   .\pumpkin-no-foliage.exe --no-foliage --pregenerate 2000
+   ```
 
-Install on Linux / macOS:
+It shows its progress, saves, and stops by itself. The result is in the `world` folder.
 
-```sh
-curl -sSfL https://pumpkinmc.org/install.sh | sh
+Only one server can use a port at a time, so stop any Minecraft server running on the same PC first,
+or change the ports in `pumpkin.toml`.
+
+## Options
+
+| Option | What it does |
+| --- | --- |
+| `--no-foliage` | New chunks generate without plants. Chunks that already exist are not changed. |
+| `--pregenerate <radius>` | Generates every chunk within this many blocks of 0,0 in each direction, then saves and stops. From 1 to 100000. |
+| `--all-dimensions` | Makes `--pregenerate` include the nether and the end. Without it, only the overworld is generated. |
+
+Each option also works without `--no-foliage`, so you can pregenerate a normal world too.
+
+To stop early, type `stop` and press Enter. Run the same command again to continue, or use a bigger radius to
+extend the same world.
+
+### How big should it be?
+
+| Radius | Area | Chunks | Time | Disk space |
+| --- | --- | --- | --- | --- |
+| 2000 | 4000 x 4000 | 62,500 | 82 seconds | 296 MB |
+| 5000 | 10000 x 10000 | about 390,000 | about 9 minutes | about 2 GB |
+| 10000 | 20000 x 20000 | about 1.56 million | about 35 minutes | about 7.5 GB |
+
+The first row was measured on a PC with 32 threads and 32 GB of memory. The others are estimates from
+it, and a slower PC will take longer.
+
+## Use the world on your server
+
+1. Stop your server and back up its current world.
+2. Copy the `world` folder over, and set `seed` in the server's `pumpkin.toml` to the same seed.
+3. Start the server and set a world border, so nobody walks out of the pregenerated area:
+
+   ```
+   /worldborder center 0 0
+   /worldborder set 4000
+   ```
+
+   The border is the full width, so use twice your radius.
+
+**Without a border, foliage comes back past the edge**, because a normal server generates new chunks
+with plants. You can also run this build as your server and always start it with `--no-foliage`.
+
+### Minecraft 26.4.1 servers
+
+Newer Pumpkin builds for 26.4.1 refuse to load the world directly. Convert it first:
+
+1. In the folder where you made the world, run:
+
+   ```powershell
+   .\pumpkin-no-foliage.exe --convert-world anvil
+   ```
+
+2. Copy `world` to the 26.4.1 server. In its `pumpkin.toml`, set `type = "anvil"` under
+   `[world.chunk]`.
+3. Start that server once with `--forceUpgrade`.
+
+## What is and isn't removed
+
+| Removed | Kept |
+| --- | --- |
+| Trees and leaves, including huge mushrooms and huge fungi | Terrain, biomes, caves, water and lava |
+| Grass, ferns, flowers, bushes, leaf litter | Ores |
+| Kelp, seagrass, lily pads, sugar cane, cactus, bamboo | Villages and all other structures |
+| Vines, glow lichen, lush cave plants, moss | Snow, ice and dripstone |
+| Nether plants, and chorus plants in the end | Mobs and animals |
+
+You will still find a few plants in and around villages and other structures. They are part of the
+building, like a tree in a village square.
+
+A world with no trees has almost no wood outside of structures, so survival players may need another
+way to get some.
+
+## Build it yourself
+
+For Linux, macOS, or if you would rather not run a downloaded exe. Install
+[Rust](https://rustup.rs) and Git, then:
+
+```
+git clone https://github.com/tigertvgamingv2-design/pumpkin-no-foliage
+cd pumpkin-no-foliage
+cargo build --release -p pumpkin
 ```
 
-Or grab a prebuilt binary from the [Download page](https://pumpkinmc.org/download/) (also available on [GitHub Releases](https://github.com/Pumpkin-MC/Pumpkin/releases)). See the [Quick Start guide](https://docs.pumpkinmc.org/#quick-start) and [Documentation](https://docs.pumpkinmc.org/) for setup details.
+The server is then in `target/release`. Only Windows has been tested. On Windows, run
+`git config --global core.longpaths true` before cloning, because some file names are very long.
 
-Prebuilt Linux binaries require glibc. Alpine Linux uses musl, so the binaries do not run on a standard Alpine installation. On an Alpine host with Docker, use the [official Pumpkin container image](https://docs.pumpkinmc.org/#docker), which includes a glibc-based userspace.
+## How it works
 
-## Goals
+Minecraft decorates each chunk in 11 steps, and nearly every plant is in one of them (vegetal
+decoration). This build skips the plants in that step, plus three nether plants from another step. Every
+feature has its own random seed, so leaving plants out doesn't reseed ores or structures.
 
-- **Performance**: Leveraging multi-threading for maximum speed and efficiency.
-- **Compatibility**: Supports the latest Java & Bedrock Minecraft server version while adhering to vanilla game mechanics.
-- **Security**: Prioritizes security by preventing known security exploits.
-- **Flexibility**: Highly configurable, with the ability to disable unnecessary features.
-- **Extensibility**: Provides a foundation for plugin development.
+The changes are in
+[`feature_order.rs`](crates/pumpkin-world/src/generation/feature_order.rs) and
+[`pregenerate.rs`](crates/pumpkin/src/pregenerate.rs), on top of Pumpkin commit
+[`6f6321a`](https://github.com/Pumpkin-MC/Pumpkin/commit/6f6321a824462476d958f854b29c11bf005e6993).
 
-## Features
+It also fixes a rare hang in Pumpkin, where a chunk request could wait forever if another request finished
+the same chunk at the same moment.
 
-- [x] Configuration (toml)
-- [Tracking: Protocol](https://github.com/Pumpkin-MC/Pumpkin/issues/1401)
-  - [x] Server Status/Ping
-  - [x] Encryption
-  - [x] Packet Compression
-  - [x] Java Edition
-  - [x] Bedrock Edition (W.I.P)
-  - ...
-- [Tracking: World](https://github.com/Pumpkin-MC/Pumpkin/issues/1403)
-  - [x] Player Tab-list
-  - [x] Scoreboard
-  - [x] World Loading
-  - [x] World Time
-  - [x] World Borders
-  - [x] World Saving
-  - [x] Lighting
-  - [x] Entity Spawning
-  - [x] Bossbar
-  - [x] Chunk Loading (Vanilla, Linear, Pump)
-  - [Chunk Generation](https://github.com/Pumpkin-MC/Pumpkin/issues/36)
-  - [x] Chunk Saving (Vanilla, Linear, Pump)
-  - [Redstone](https://github.com/Pumpkin-MC/Pumpkin/issues/1402)
-  - [x] Liquid Physics
-  - ...
-- [Tracking: Player](https://github.com/Pumpkin-MC/Pumpkin/issues/1405)
-  - [x] Skins
-  - [x] Teleport
-  - [x] Movement
-  - [x] Animation
-  - [x] Inventory
-  - [Combat](https://github.com/Pumpkin-MC/Pumpkin/issues/1404)
-  - [x] Experience
-  - [x] Hunger
-  - [X] Off Hand
-  - [X] Advancements (W.I.P)
-  - [x] Eating
-  - ...
-- Entities
-  - [x] Non-Living (Minecart, Eggs...) (W.I.P)
-  - [x] Entity Effects
-  - [x] Players
-  - [x] Mobs (W.I.P)
-  - [x] Animals (W.I.P)
-  - [Entity AI](https://github.com/Pumpkin-MC/Pumpkin/issues/1406)
-  - [x] Boss (W.I.P)
-  - [x] Villagers (W.I.P)
-  - [X] Entity Saving
-- Server
-  - [Plugins](https://github.com/Pumpkin-MC/Pumpkin/issues/1407)
-  - [x] Query
-  - [x] [Minecraft Server Management Protocol (MSMP)](https://minecraft.wiki/w/Minecraft_Server_Management_Protocol)
-  - [x] Inventories
-  - [x] Particles
-  - [x] Chat
-  - [Commands](https://github.com/Pumpkin-MC/Pumpkin/issues/15)
-  - [x] Permissions
-  - [x] Translations
-- Proxy
-  - [x] [BungeeCord](https://github.com/SpigotMC/BungeeCord)
-  - [x] [BungeeGuard](https://github.com/lucko/BungeeGuard)
-  - [x] [Velocity](https://github.com/PaperMC/Velocity)
+## Credits and licence
 
-<!-- Check out our [Github Project](https://github.com/orgs/Pumpkin-MC/projects/3) to see current progress. -->
+Pumpkin is made by the [Pumpkin team and contributors](https://github.com/Pumpkin-MC/Pumpkin). Their
+original readme is in [README-PUMPKIN.md](README-PUMPKIN.md). This build uses the same licence,
+[GPL-3.0](LICENSE).
 
-## Contributions
-
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md)
-
-## Communication
-
-Consider joining [our Matrix space](https://matrix.to/#/#pumpkin:pumpkinmc.org) (or alternatively [our Discord server](https://discord.gg/wT8XjrjKkf), which is bridged with Matrix) to stay up-to-date on events, updates, and connect with other members.
-
-## Funding
-
-If you want to fund me and help the project, check out the [Donation Page](https://pumpkinmc.org/donate/).
-
-## License & Attribution
-
-* **Pumpkin Server**: Licensed under the [GNU General Public License v3.0 (GPLv3)](LICENSE).
-* **Plugin API (`pumpkin-plugin-api` & `pumpkin-plugin-wit`)**: Dual-licensed under [MIT](crates/pumpkin-plugin-api/LICENSE-MIT) OR [Apache-2.0](crates/pumpkin-plugin-api/LICENSE-APACHE) for maximum flexibility when writing plugins.
-* **Third-Party Assets & Data**: Bedrock mappings, protocol conversion data, and Minecraft assets are subject to their respective licenses and attribution terms. See [assets/NOTICE.md](assets/NOTICE.md) for full details.
+Not affiliated with Mojang or Microsoft.

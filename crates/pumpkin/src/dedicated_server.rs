@@ -113,6 +113,11 @@ pub async fn run(options: DedicatedServerOptions) {
     }
     print_support_links_and_warning();
 
+    if options.no_foliage {
+        info!("Foliage is off: new chunks generate without plants.");
+        pumpkin_world::generation::set_skip_foliage(true);
+    }
+
     let wasm_loader = Arc::new(WasmPluginLoader::new(
         config.advanced.plugins.verify_signatures,
     ));
@@ -180,6 +185,14 @@ pub async fn run(options: DedicatedServerOptions) {
             TextComponent::text(String::new()).to_pretty_console()
         }
     );
+
+    if let Some(radius) = options.pregenerate {
+        let server = pumpkin_server.server.clone();
+        tokio::spawn(async move {
+            crate::pregenerate::run(&server, radius, options.all_dimensions).await;
+            pumpkin_core::stop_server();
+        });
+    }
 
     pumpkin_server.start().await;
 

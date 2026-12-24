@@ -7,6 +7,7 @@ pub mod block_state_provider;
 pub mod carver;
 pub mod feature;
 mod feature_order;
+pub use feature_order::set_skip_foliage;
 pub mod generator;
 pub mod height_limit;
 pub mod height_provider;

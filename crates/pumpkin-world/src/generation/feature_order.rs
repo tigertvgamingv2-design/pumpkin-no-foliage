@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::LazyLock;
+use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
 
 use pumpkin_data::chunk::Biome;
 use pumpkin_data::placed_feature::PlacedFeature;
@@ -119,7 +120,39 @@ static END_FEATURES_PER_STEP: LazyLock<Vec<Vec<PlacedFeature>>> =
 static END_BIOME_IDS: LazyLock<HashSet<u8>> =
     LazyLock::new(|| END_BIOMES.iter().map(|biome| biome.id).collect());
 
+/// Set once at startup by `--no-foliage`.
+static SKIP_FOLIAGE: AtomicBool = AtomicBool::new(false);
+
+const VEGETAL_DECORATION_STEP: usize = 9;
+
+/// Stops world generation from placing plants. Structures, ores, lakes and springs still generate.
+pub fn set_skip_foliage(skip: bool) {
+    SKIP_FOLIAGE.store(skip, AtomicOrdering::Relaxed);
+}
+
+/// Vanilla keeps plants in the vegetal decoration step, apart from a few nether ones. That step
+/// also holds a lava spring in some biomes, which is not a plant.
+const fn is_foliage(step: usize, feature: PlacedFeature) -> bool {
+    match feature {
+        PlacedFeature::SpringLava => false,
+        PlacedFeature::BrownMushroomNether
+        | PlacedFeature::RedMushroomNether
+        | PlacedFeature::PatchCrimsonRoots => true,
+        _ => step == VEGETAL_DECORATION_STEP,
+    }
+}
+
+/// The features to place for `step`, with their global index. The index seeds each feature, so
+/// leaving foliage out does not reseed anything else.
 pub fn select_features(biome_ids: &[u8], step: usize) -> Vec<(usize, PlacedFeature)> {
+    let mut selected = select_all_features(biome_ids, step);
+    if SKIP_FOLIAGE.load(AtomicOrdering::Relaxed) {
+        selected.retain(|&(_, feature)| !is_foliage(step, feature));
+    }
+    selected
+}
+
+fn select_all_features(biome_ids: &[u8], step: usize) -> Vec<(usize, PlacedFeature)> {
     if biome_ids.iter().any(|b| NETHER_BIOME_IDS.contains(b)) {
         select_features_for_dimension(
             biome_ids,
@@ -293,5 +326,17 @@ mod tests {
                 .enumerate()
                 .all(|(index, (feature_index, _))| index == *feature_index)
         );
+    }
+
+    #[test]
+    fn foliage_covers_plants_only() {
+        use super::is_foliage;
+
+        assert!(is_foliage(9, PlacedFeature::TreesPlains));
+        assert!(is_foliage(9, PlacedFeature::ChorusPlant));
+        assert!(is_foliage(7, PlacedFeature::PatchCrimsonRoots));
+        assert!(!is_foliage(9, PlacedFeature::SpringLava));
+        assert!(!is_foliage(6, PlacedFeature::OreDiamond));
+        assert!(!is_foliage(7, PlacedFeature::DripstoneCluster));
     }
 }
