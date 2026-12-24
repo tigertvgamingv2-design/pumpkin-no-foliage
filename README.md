@@ -49,9 +49,9 @@ extend the same world.
 
 | Radius | Area | Chunks | Time | Disk space |
 | --- | --- | --- | --- | --- |
-| 2000 | 4000 x 4000 | 62,500 | 82 seconds | 296 MB |
-| 5000 | 10000 x 10000 | about 390,000 | about 9 minutes | about 2 GB |
-| 10000 | 20000 x 20000 | about 1.56 million | about 35 minutes | about 7.5 GB |
+| 2000 | 4000 x 4000 | 62,500 | 1.5 to 2.5 minutes | about 300 MB |
+| 5000 | 10000 x 10000 | about 390,000 | 9 to 16 minutes | about 2 GB |
+| 10000 | 20000 x 20000 | about 1.56 million | 35 to 65 minutes | about 7.5 GB |
 
 The first row was measured on a PC with 32 threads and 32 GB of memory. The others are estimates from
 it, and a slower PC will take longer.
